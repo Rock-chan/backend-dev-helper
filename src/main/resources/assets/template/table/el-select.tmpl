@@ -1,0 +1,7 @@
+<el-table-column prop="{{name}}" label="{{comment}}" align="center">
+    <template slot-scope="scope">
+        <el-select v-model="scope.row.{{name}}" placeholder="请选择">
+            <el-option v-for="item in templateList" :key="temKey" :label="temLabel" :value="temVal"/>
+        </el-select>
+    </template>
+</el-table-column>

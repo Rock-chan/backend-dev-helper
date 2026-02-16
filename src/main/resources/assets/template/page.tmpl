@@ -1,0 +1,239 @@
+<script>
+
+export default {
+  name: '{{fileName}}',
+  data() {
+    return {
+      tableData: [],
+      loading: false,
+      /// excel配置
+      xlsxData: [],
+      xlsxName: '',
+      nameLabel: {},
+      url: '{{url}}'
+    }
+  },
+  mounted() {
+    this.getList()
+  },
+  methods: {
+    /// 获取数据
+    getList(type) {
+      if (this.loading) {
+        return
+      }
+      this.loading = true
+      let params = {}
+      commonControSysList(this.url, params).then(res => {
+        if (res.code === 0) {
+          let list = []
+          if (type === -1) {
+            this.list = res.data.Config || []
+            this.xlsxData = this.list
+            this.isExcel = false
+          } else {
+            this.tableData = res.data.Config || []
+            console.log(this.tableData)
+          }
+
+        }
+        this.loading = false
+      })
+    },
+
+    /// 删除数据
+    handleDelete(row) {
+      const params = {
+        ID: row.ID
+      }
+      commonControSysDel(this.url, params).then(res => {
+        if (res.code === 0) {
+          this.$message.success('删除成功')
+          this.getList()
+        }
+      }).catch(err => {
+        this.$message.error('删除失败')
+      })
+    },
+
+    /// 修改数据
+    handleEdit(row) {
+      if (this.editLoading) {
+        return
+      }
+      this.editLoading = true
+      setTimeout(() => {
+        this.editLoading = false
+      }, 500)
+      const params = {
+        Config: this.tableData
+      }
+      commonControSysEdit(this.url, params).then((res) => {
+        if (res.code === 0) {
+          this.$message.success('修改成功!')
+          this.getList()
+        } else {
+          this.$message.error('修改失败!')
+        }
+      })
+    },
+
+    /// 添加数据
+    handleAdd() {
+      const params = {
+        'CreatedAt': 0,
+        'Operator': null,
+        'UpdatedAt': 0
+      }
+      this.tableData.unshift(params)
+    },
+
+    /// 开关控制
+    handleSwitchChange(row) {
+      const params = {
+        Config: [{
+          ID: row.ID,
+          Open: parseInt(row.Open)
+        }]
+      }
+      commonControSysEdit(this.url, params).then((res) => {
+        if (res.code === 0) {
+          this.$message.success('修改成功!')
+          this.getList()
+        } else {
+          this.$message.error('修改失败!')
+        }
+      })
+    },
+
+    /// 导入Excel
+    handleChange(file) {
+      this.fileContent = file.raw
+      const fileName = file.name
+      const fileType = fileName.substring(fileName.lastIndexOf('.') + 1)
+      if (this.fileContent) {
+
+        if (fileType === 'xlsx' || fileType === 'xls') {
+
+          this.importFile(this.fileContent)
+        } else {
+
+          this.$message({
+
+            type: 'warning',
+            message: '附件格式错误，请重新上传！'
+          })
+        }
+      } else {
+
+        this.$message({
+
+          type: 'warning',
+          message: '请上传附件！'
+        })
+      }
+    },
+    importFile(obj) {
+      const reader = new FileReader()
+      const _this = this
+      reader.readAsArrayBuffer(obj)
+      reader.onload = function() {
+
+        const buffer = reader.result
+        const bytes = new Uint8Array(buffer)
+        const length = bytes.byteLength
+        let binary = ''
+        for (let i = 0; i < length; i++) {
+          binary += String.fromCharCode(bytes[i])
+        }
+        const XLSX = require('xlsx')
+        const wb = XLSX.read(binary, {
+          type: 'binary'
+        })
+        const outData = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]])
+        this.data = [...outData].splice(1)
+
+        console.log(this.data)
+        const arr = []
+        this.data.map(v => {
+          arr.push(v)
+        })
+        let tableCopyData = arr || []
+        _this.tableData.forEach((item, idx) => {
+          arr.forEach((obj, index) => {
+            if (item.ID == obj.ID) {
+              item = Object.assign(item, obj)
+              arr.splice(index, 1)
+            }
+          })
+        })
+        console.log(_this.tableData)
+        arr.forEach((item) => {
+          item.ID = undefined
+        })
+        _this.tableData = _this.tableData.concat(arr)
+      }
+    },
+
+    /// 下载Excel
+    downloadExcel() {
+      const dateTime = this.parseTime(new Date().getTime(), '{y}-{m}-{d}')
+      this.xlsxName = dateTime + '游戏类型配置.xlsx'
+      this.nameLabel = {
+        ID: 'ID',
+        TypeID: 'TypeID',
+        TypeName: 'TypeName',
+        Icon: 'Icon',
+        Sort: 'Sort',
+        Open: 'Open'
+      }
+      this.isExcel = true
+      this.getList(-1)
+    }
+  }
+}
+</script>
+
+<template>
+  <div style="padding: 30px ">
+    <el-row :gutter="20" style="margin-bottom: 20px; max-width: 100%;">
+      <el-col :span="1.5">
+        <el-button icon="el-icon-plus" type="primary" plain @click="handleAdd">新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-upload class="upload-demo" action="" :on-change="handleChange" :show-file-list="false" :auto-upload="false">
+          <el-button type="primary">读取excel文件</el-button>
+        </el-upload>
+      </el-col>
+      <right-toolbar :is-search="false" @queryTable="getList()">
+        <span slot="slotDownload" style="display: inline-block;">
+          <DownExcel @getList="downloadExcel(-1)"
+                     :xlsxData="xlsxData"
+                     :xlsxName="xlsxName"
+                     :nameLabel="nameLabel"
+          />
+        </span>
+      </right-toolbar>
+    </el-row>
+
+    <el-table v-loading="loading"
+              :data="tableData"
+              size="middle"
+              border
+              fixed
+              style="width: 100%"
+    >{{struct}}
+
+      <el-table-column label="操作" align="center" width="200" fixed="right">
+        <template slot-scope="scope">
+          <el-button size="small" type="text" icon="el-icon-edit" @click="handleEdit(scope.row)">修改</el-button>
+          <el-button size="small" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+  </div>
+</template>
+
+<style scoped lang="scss">
+
+</style>

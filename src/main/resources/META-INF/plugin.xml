@@ -8,8 +8,16 @@
 
     <resource-bundle>messages.MyBundle</resource-bundle>
 
-    <extensions defaultExtensionNs="com.intellij">
-        <toolWindow factoryClass="com.github.rockchan.backenddevhelper.toolWindow.MyToolWindowFactory" id="MyToolWindow"/>
-        <postStartupActivity implementation="com.github.rockchan.backenddevhelper.startup.MyProjectActivity" />
-    </extensions>
+    <actions>
+        <group id="BackPlugin" text="Back Helper">
+            <add-to-group group-id="BuildMenu" anchor="first"/>
+            <action id="Back Helper" class="com.github.rockchan.backenddevhelper.action.BackDevHelper"
+                    text="_Back Helper"/>
+        </group>
+
+        <group id="templateClass" text="Flutter Template Class" class="com.github.rockchan.backenddevhelper.action.templateClass.TemplateAction" popup="true">
+            <add-to-group group-id="NewGroup" anchor="last"/>
+            <action class="com.github.rockchan.backenddevhelper.action.templateClass.TableTemplate" id="TableTemplate" text="TableTemplate"/>
+            </group>
+    </actions>
 </idea-plugin>

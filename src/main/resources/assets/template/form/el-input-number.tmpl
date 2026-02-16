@@ -1,0 +1,5 @@
+<el-table-column label="{{comment}}" align="center">
+    <template slot-scope="scope">
+        <el-input-number v-model="scope.row.{{name}}" :controls="false" style="width: 100%" />
+    </template>
+</el-table-column>
